@@ -50,7 +50,7 @@ export default function MembersManagement() {
       if (!memberInfo.IsAdmin) {
         setError('Bạn không có quyền truy cập trang này');
         router.push('/program-selection');
-        return;
+        return
       }
 
       // Create a map of task ID to task details
