@@ -132,8 +132,9 @@ export default function MembersManagement() {
   };
 
   const getStatusColor = (member: MemberWithTask): string => {
-    // If member has ResultId, show as rewarded regardless of status
-    if (member.ResultId) {
+    // A gift counts once the member is not still doing the challenge
+    // (challengers hold a gift from the moment they draw their card).
+    if (member.ResultId && member.Status !== MemberStatus.TODO) {
       return styles.statusRewarded;
     }
     
@@ -152,8 +153,9 @@ export default function MembersManagement() {
   };
 
   const getStatusLabel = (member: MemberWithTask): string => {
-    // If member has ResultId, show as rewarded regardless of status
-    if (member.ResultId) {
+    // A gift counts once the member is not still doing the challenge
+    // (challengers hold a gift from the moment they draw their card).
+    if (member.ResultId && member.Status !== MemberStatus.TODO) {
       return 'Đã nhận quà';
     }
     
@@ -235,7 +237,7 @@ export default function MembersManagement() {
           </div>
           <div className={styles.statCard}>
             <div className={styles.statNumber}>
-              {members.filter(m => m.ResultId).length}
+              {members.filter(m => m.ResultId && m.Status !== MemberStatus.TODO).length}
             </div>
             <div className={styles.statLabel}>Đã nhận quà</div>
           </div>

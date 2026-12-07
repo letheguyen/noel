@@ -190,3 +190,70 @@
   }
 }
 
+
+/* ---- 2026: numbered sections, gift, note ---- */
+.step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin-right: 6px;
+  border-radius: 999px;
+  background: #fbbf24;
+  color: #1f2937;
+  font-size: 0.9rem;
+  font-weight: 800;
+  -webkit-text-fill-color: #1f2937;
+}
+
+.sectionLabel {
+  color: #fbbf24;
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.giftBox {
+  text-align: center;
+  padding: 20px;
+  margin-bottom: 20px;
+  border-radius: 16px;
+  border: 2px dashed rgba(251, 191, 36, 0.6);
+  background: rgba(251, 191, 36, 0.08);
+}
+
+.giftBox .sectionLabel {
+  text-align: left;
+}
+
+.giftCode {
+  font-size: 3rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #fbbf24;
+  text-shadow: 0 0 16px rgba(251, 191, 36, 0.5);
+}
+
+.giftHint {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.95rem;
+}
+
+.note {
+  padding: 16px 20px;
+  border-radius: 12px;
+  border-left: 4px solid #16a34a;
+  background: rgba(22, 163, 74, 0.12);
+  margin-bottom: 10px;
+}
+
+.note ul {
+  padding-left: 18px;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.note b {
+  color: #4ade80;
+}

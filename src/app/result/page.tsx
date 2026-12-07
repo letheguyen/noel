@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Cookies from 'js-cookie';
 import { gameAPI, membersAPI } from '@/lib/api-client';
 import { MyState } from '@/lib/types';
-import { CARD_INFO, apiError, usePolling } from '@/lib/game';
+import { CARD_INFO, apiError, memberHome, usePolling } from '@/lib/game';
 import PhaseBanner from '@/components/PhaseBanner';
 import PowerPanel from '@/components/PowerPanel';
 import styles from './page.module.css';
@@ -21,14 +21,12 @@ export default function ResultPage() {
       router.push('/');
       return;
     }
-    // Admins and players who have not received a gift belong elsewhere.
+    // Admins, and players whose gift does not count yet, belong elsewhere.
     membersAPI
       .getMemberInfo()
       .then((m) => {
-        if (m.IsAdmin) router.push('/members');
-        else if (!m.ResultId && (m.Status === 'PENDING' || m.Status === 'CHOSEN'))
-          router.push('/program-selection');
-        else if (!m.ResultId && m.TaskId) router.push('/task-detail');
+        const home = memberHome(m);
+        if (home !== '/result') router.push(home);
       })
       .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps

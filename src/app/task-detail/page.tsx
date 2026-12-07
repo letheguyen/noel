@@ -4,13 +4,19 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Cookies from 'js-cookie';
 import { membersAPI, tasksAPI, resultsAPI } from '@/lib/api-client';
-import { Member, Task, ChosenTaskType } from '@/lib/types';
-import { CARD_INFO, apiError, usePolling } from '@/lib/game';
+import { Member, Task, Result, ChosenTaskType } from '@/lib/types';
+import { CARD_INFO, apiError, memberHome, usePolling } from '@/lib/game';
 import styles from './page.module.css';
 
+/**
+ * Challenge screen, shown right after a card is drawn:
+ * 1. the challenge, 2. the card and its powers, 3. the gift drawn with it,
+ * 4. what to do to actually receive the gift and the card.
+ */
 export default function TaskDetail() {
   const [member, setMember] = useState<Member | null>(null);
   const [task, setTask] = useState<Task | null>(null);
+  const [gift, setGift] = useState<Result | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -21,27 +27,23 @@ export default function TaskDetail() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Refresh until the admin confirms; the gift is then handed out automatically.
+  // Refresh until the admin confirms; the page then moves to /result.
   usePolling(async () => {
     try {
       const memberInfo = await membersAPI.getMemberInfo();
       setMember(memberInfo);
 
-      if (memberInfo.IsAdmin) {
-        router.push('/members');
-        return;
-      }
-      if (memberInfo.ResultId) {
+      const home = memberHome(memberInfo);
+      if (home !== '/task-detail') {
         Cookies.set('member', JSON.stringify(memberInfo), { expires: 1 });
-        router.push('/result');
-        return;
-      }
-      if (!memberInfo.CardType && (memberInfo.Status === 'PENDING' || memberInfo.Status === 'CHOSEN')) {
-        router.push('/program-selection');
+        router.push(home);
         return;
       }
       if (memberInfo.TaskId && !task) {
         setTask(await tasksAPI.getTaskDetails(memberInfo.TaskId));
+      }
+      if (memberInfo.ResultId && gift?.id !== memberInfo.ResultId) {
+        setGift(await resultsAPI.getResultDetails(memberInfo.ResultId));
       }
     } catch (err: any) {
       setError(apiError(err, 'Lỗi khi tải dữ liệu'));
@@ -50,7 +52,7 @@ export default function TaskDetail() {
     }
   }, 4000, !!Cookies.get('token'));
 
-  // Fallback: admin confirmed but the automatic gift failed.
+  // Fallback for members who drew their card before gifts were drawn with it.
   const handleClaimGift = async () => {
     setError('');
     try {
@@ -58,7 +60,7 @@ export default function TaskDetail() {
       await resultsAPI.randomResult(ChosenTaskType.TAKE_CHALLENGE);
       const updatedMember = await membersAPI.getMemberInfo();
       Cookies.set('member', JSON.stringify(updatedMember), { expires: 1 });
-      router.push('/result');
+      router.push(memberHome(updatedMember));
     } catch (err: any) {
       setError(apiError(err, 'Lỗi khi nhận quà'));
       setSubmitting(false);
@@ -83,10 +85,24 @@ export default function TaskDetail() {
 
         {error && <div className={styles.error}>{error}</div>}
 
+        {/* 1. Challenge */}
+        <section className={styles.taskCard}>
+          <div className={styles.taskDescription}>
+            <h3>
+              <span className={styles.step}>1</span> Thử thách của bạn
+            </h3>
+            <p>{task ? task.descriptions : 'BTC sẽ giao thử thách trực tiếp cho bạn.'}</p>
+          </div>
+        </section>
+
+        {/* 2. Card and powers */}
         {card && member?.CardType && (
-          <div className={`${styles.drawnCard} ${styles[member.CardType.toLowerCase()]}`}>
+          <section className={`${styles.drawnCard} ${styles[member.CardType.toLowerCase()]}`}>
             <div className={styles.drawnEmoji}>{card.emoji}</div>
             <div>
+              <div className={styles.sectionLabel}>
+                <span className={styles.step}>2</span> Thẻ quyền năng
+              </div>
               <div className={styles.drawnName}>Thẻ {card.name}</div>
               <div className={styles.drawnTitle}>{card.title}</div>
               <ul className={styles.drawnPowers}>
@@ -95,26 +111,45 @@ export default function TaskDetail() {
                 ))}
               </ul>
             </div>
-          </div>
+          </section>
         )}
 
-        {task ? (
-          <div className={styles.taskCard}>
-            <div className={styles.taskDescription}>
-              <h3>Thử thách của bạn:</h3>
-              <p>{task.descriptions}</p>
-            </div>
+        {/* 3. Gift */}
+        <section className={styles.giftBox}>
+          <div className={styles.sectionLabel}>
+            <span className={styles.step}>3</span> Phần quà nhận được
           </div>
-        ) : (
-          <div className={styles.taskCard}>
-            <div className={styles.taskDescription}>
-              <h3>Thử thách của bạn:</h3>
-              <p>BTC sẽ giao thử thách trực tiếp cho bạn.</p>
-            </div>
-          </div>
-        )}
+          {gift ? (
+            <>
+              <div className={styles.giftCode}>{gift.ResultNumber}</div>
+              <div className={styles.giftHint}>
+                {confirmed ? '✅ Đã xác nhận' : '🔒 Đang giữ chỗ, chờ hoàn thành thử thách'}
+              </div>
+            </>
+          ) : (
+            <div className={styles.giftHint}>Chưa có quà.</div>
+          )}
+        </section>
 
-        {confirmed ? (
+        {/* 4. What to do */}
+        <section className={styles.note}>
+          <div className={styles.sectionLabel}>
+            <span className={styles.step}>4</span> Lưu ý
+          </div>
+          <ul>
+            <li>
+              Hoàn thành thử thách ở mục 1, rồi báo BTC để được xác nhận.
+            </li>
+            <li>
+              Chỉ khi BTC xác nhận, bạn mới chính thức nhận <b>phần quà</b> và <b>thẻ quyền năng</b>.
+            </li>
+            <li>
+              Thẻ chỉ dùng được trong <b>8 phút quyền năng</b>; hết giờ thẻ không còn hiệu lực.
+            </li>
+          </ul>
+        </section>
+
+        {confirmed && !member?.ResultId ? (
           <button
             onClick={handleClaimGift}
             disabled={submitting}
@@ -124,8 +159,7 @@ export default function TaskDetail() {
           </button>
         ) : (
           <p className={styles.waitMessage}>
-            ⏳ Hoàn thành thử thách rồi báo BTC xác nhận. Khi được xác nhận, bạn nhận quà + thẻ và
-            trang sẽ tự chuyển.
+            ⏳ Đang chờ BTC xác nhận. Khi được xác nhận, trang sẽ tự chuyển.
           </p>
         )}
       </div>

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Cookies from 'js-cookie';
 import { membersAPI, gameAPI } from '@/lib/api-client';
 import { Member, CardType, Slots, SelectOption } from '@/lib/types';
-import { CARD_INFO, apiError } from '@/lib/game';
+import { CARD_INFO, apiError, memberHome } from '@/lib/game';
 import styles from './page.module.css';
 
 const CARD_ORDER = [CardType.RED, CardType.BLUE, CardType.WHITE];
@@ -49,16 +49,9 @@ export default function ProgramSelection() {
       setMember(memberInfo);
       setSlots(slotData);
 
-      if (memberInfo.IsAdmin) {
-        router.push('/members');
-        return;
-      }
-      if (memberInfo.ResultId) {
-        router.push('/result');
-        return;
-      }
-      if (memberInfo.TaskId || memberInfo.Status === 'TODO' || memberInfo.Status === 'DONE') {
-        router.push('/task-detail');
+      const home = memberHome(memberInfo);
+      if (home !== '/program-selection') {
+        router.push(home);
         return;
       }
     } catch (err: any) {
@@ -77,7 +70,7 @@ export default function ProgramSelection() {
       const updatedMember = await membersAPI.getMemberInfo();
       Cookies.set('member', JSON.stringify(updatedMember), { expires: 1 });
 
-      router.push(option === 'CLAIM_NOW' ? '/result' : '/task-detail');
+      router.push(memberHome(updatedMember));
     } catch (err: any) {
       // Sold out (409): show the message and reload the remaining slots so the
       // player can choose an option that still has tickets.

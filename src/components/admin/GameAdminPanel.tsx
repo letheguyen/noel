@@ -120,7 +120,7 @@ export default function GameAdminPanel({ onChanged }: { onChanged?: () => void }
                   () => gameAdminAPI.startPower(data.notReady.length > 0),
                   'Đã mở 8 phút quyền năng!',
                   data.notReady.length > 0
-                    ? `Còn ${data.notReady.length} người chưa nhận quà (${data.notReady
+                    ? `Còn ${data.notReady.length} người chưa sẵn sàng: chưa có quà hoặc chưa được xác nhận thử thách (${data.notReady
                         .map((m) => m.Name)
                         .join(', ')}). Vẫn bắt đầu?`
                     : 'Bắt đầu 8 phút quyền năng?',
@@ -131,7 +131,7 @@ export default function GameAdminPanel({ onChanged }: { onChanged?: () => void }
             </button>
             {data.notReady.length > 0 && (
               <span className={styles.warn}>
-                Chưa nhận quà ({data.notReady.length}):{' '}
+                Chưa sẵn sàng ({data.notReady.length}):{' '}
                 {data.notReady.map((m) => m.Name).join(', ')}
               </span>
             )}

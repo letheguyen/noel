@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActionStatus, ActionType, CardType, GameAction, GamePhase } from './types';
+import {
+  ActionStatus,
+  ActionType,
+  CardType,
+  ChosenTaskType,
+  GameAction,
+  GamePhase,
+  Member,
+} from './types';
 
 export const CARD_INFO: Record<
   CardType,
@@ -123,4 +131,19 @@ export function apiError(err: any, fallback: string): string {
   const msg = err?.response?.data?.message;
   if (Array.isArray(msg)) return msg.join(', ');
   return msg || fallback;
+}
+
+/**
+ * Where a player belongs. A challenger already holds a gift from the moment the
+ * card is drawn, but stays on the challenge screen until the admin confirms.
+ */
+export function memberHome(m: Member): string {
+  if (m.IsAdmin) return '/members';
+  const confirmed = m.ChosenTaskType === ChosenTaskType.CLAIM_REWARD || m.Status === 'DONE';
+  if (m.ResultId && confirmed) return '/result';
+  if (m.ChosenTaskType === ChosenTaskType.TAKE_CHALLENGE || m.CardType || m.TaskId) {
+    return '/task-detail';
+  }
+  if (m.Status === 'TODO' || m.Status === 'DONE') return '/task-detail';
+  return '/program-selection';
 }
