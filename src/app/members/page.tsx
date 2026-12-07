@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Cookies from 'js-cookie';
 import { membersAPI, adminAPI, tasksAPI, systemAPI } from '@/lib/api-client';
+import GameAdminPanel from '@/components/admin/GameAdminPanel';
+import { CARD_INFO } from '@/lib/game';
 import { Member, MemberStatus, Task } from '@/lib/types';
 import { logout } from '@/lib/auth-utils';
 import styles from './page.module.css';
@@ -17,7 +19,6 @@ export default function MembersManagement() {
   const [members, setMembers] = useState<MemberWithTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState<string | null>(null);
-  const [updatingCardStatus, setUpdatingCardStatus] = useState<string | null>(null);
   const [systemStatus, setSystemStatus] = useState<'on' | 'off'>('off');
   const [updatingSystemStatus, setUpdatingSystemStatus] = useState(false);
   const [error, setError] = useState('');
@@ -32,7 +33,23 @@ export default function MembersManagement() {
     }
 
     loadData();
+    // Keep the table fresh while players pick options / finish challenges.
+    const id = setInterval(() => reloadMembers().catch(() => undefined), 5000);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const reloadMembers = async () => {
+    const [allMembers, allTasks] = await Promise.all([
+      membersAPI.getAllMembers(),
+      tasksAPI.getAllTasks(),
+    ]);
+    const taskMap = new Map<string, Task>();
+    allTasks.forEach((task) => taskMap.set(task.id, task));
+    setMembers(
+      allMembers.map((m) => ({ ...m, taskDetails: m.TaskId ? taskMap.get(m.TaskId) : undefined })),
+    );
+  };
 
   const loadData = async () => {
     try {
@@ -79,69 +96,19 @@ export default function MembersManagement() {
       setError('');
       setSuccess('');
 
-      await adminAPI.markTaskCompleted(memberId);
-      
-      // Reload members list and tasks
-      const [allMembers, allTasks] = await Promise.all([
-        membersAPI.getAllMembers(),
-        tasksAPI.getAllTasks(),
-      ]);
+      const res = await adminAPI.markTaskCompleted(memberId);
+      await reloadMembers();
 
-      // Create a map of task ID to task details
-      const taskMap = new Map<string, Task>();
-      allTasks.forEach(task => {
-        taskMap.set(task.id, task);
-      });
-
-      // Map members with their task details
-      const membersWithTasks = allMembers.map((m) => {
-        const taskDetails = m.TaskId ? taskMap.get(m.TaskId) : undefined;
-        return { ...m, taskDetails };
-      });
-
-      setMembers(membersWithTasks);
-      
-      setSuccess(`Đã đánh dấu hoàn thành task thành công`);
+      if (res.giftAssigned) {
+        setSuccess('Đã xác nhận hoàn thành: người chơi đã nhận quà + thẻ');
+      } else {
+        setError(`Đã xác nhận nhưng chưa phát được quà: ${res.giftError ?? ''}. Người chơi có thể bấm "Nhận quà".`);
+      }
       setTimeout(() => setSuccess(''), 3000);
     } catch (err: any) {
       setError(err.response?.data?.message || 'Lỗi khi đánh dấu hoàn thành task');
     } finally {
       setUpdating(null);
-    }
-  };
-
-  const handleUpdateCardStatus = async (memberId: string, currentStatus: boolean) => {
-    try {
-      setUpdatingCardStatus(memberId);
-      setError('');
-      setSuccess('');
-
-      await membersAPI.updateCardStatus(memberId, !currentStatus);
-      
-      // Reload members list
-      const allMembers = await membersAPI.getAllMembers();
-      const allTasks = await tasksAPI.getAllTasks();
-
-      // Create a map of task ID to task details
-      const taskMap = new Map<string, Task>();
-      allTasks.forEach(task => {
-        taskMap.set(task.id, task);
-      });
-
-      // Map members with their task details
-      const membersWithTasks = allMembers.map((m) => {
-        const taskDetails = m.TaskId ? taskMap.get(m.TaskId) : undefined;
-        return { ...m, taskDetails };
-      });
-
-      setMembers(membersWithTasks);
-      
-      setSuccess(`Đã cập nhật trạng thái thẻ thành công`);
-      setTimeout(() => setSuccess(''), 3000);
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Lỗi khi cập nhật trạng thái thẻ');
-    } finally {
-      setUpdatingCardStatus(null);
     }
   };
 
@@ -187,7 +154,7 @@ export default function MembersManagement() {
   const getStatusLabel = (member: MemberWithTask): string => {
     // If member has ResultId, show as rewarded regardless of status
     if (member.ResultId) {
-      return 'Đã nhận thưởng';
+      return 'Đã nhận quà';
     }
     
     switch (member.Status) {
@@ -196,9 +163,9 @@ export default function MembersManagement() {
       case MemberStatus.CHOSEN:
         return 'Đã chọn';
       case MemberStatus.TODO:
-        return 'Đang làm';
+        return 'Đang làm thử thách';
       case MemberStatus.DONE:
-        return 'Hoàn thành';
+        return 'Đã xác nhận';
       default:
         return member.Status;
     }
@@ -253,6 +220,8 @@ export default function MembersManagement() {
         {error && <div className={styles.error}>{error}</div>}
         {success && <div className={styles.success}>{success}</div>}
 
+        <GameAdminPanel onChanged={() => reloadMembers().catch(() => undefined)} />
+
         <div className={styles.stats}>
           <div className={styles.statCard}>
             <div className={styles.statNumber}>{members.length}</div>
@@ -262,13 +231,13 @@ export default function MembersManagement() {
             <div className={styles.statNumber}>
               {members.filter(m => m.Status === MemberStatus.DONE).length}
             </div>
-            <div className={styles.statLabel}>Đã hoàn thành task</div>
+            <div className={styles.statLabel}>Đã xác nhận thử thách</div>
           </div>
           <div className={styles.statCard}>
             <div className={styles.statNumber}>
               {members.filter(m => m.ResultId).length}
             </div>
-            <div className={styles.statLabel}>Đã quay thưởng</div>
+            <div className={styles.statLabel}>Đã nhận quà</div>
           </div>
         </div>
 
@@ -280,7 +249,7 @@ export default function MembersManagement() {
                 <th>Tên</th>
                 <th>Trạng thái</th>
                 <th>Loại thẻ</th>
-                <th>Trạng thái thẻ</th>
+                <th>Lựa chọn</th>
                 <th>Thông tin Task</th>
                 <th>Hành động</th>
               </tr>
@@ -295,28 +264,24 @@ export default function MembersManagement() {
                       {getStatusLabel(m)}
                     </span>
                   </td>
-                  <td>{m.CardType || '-'}</td>
                   <td>
-                    {m.ResultId ? (
-                      <button
-                        onClick={() => handleUpdateCardStatus(m.id, m.CardStatus || false)}
-                        disabled={updatingCardStatus === m.id}
-                        style={{
-                          padding: '6px 12px',
-                          borderRadius: '6px',
-                          border: 'none',
-                          cursor: updatingCardStatus === m.id ? 'not-allowed' : 'pointer',
-                          backgroundColor: m.CardStatus ? '#4CAF50' : '#f44336',
-                          color: 'white',
-                          fontWeight: 'bold',
-                          fontSize: '12px',
-                        }}
-                      >
-                        {updatingCardStatus === m.id ? 'Đang cập nhật...' : m.CardStatus ? 'Đã dùng' : 'Chưa dùng'}
-                      </button>
+                    {m.CardType ? (
+                      <>
+                        {CARD_INFO[m.CardType].emoji} {m.CardType}
+                        {m.Status !== MemberStatus.DONE && (
+                          <span style={{ color: '#999' }}> (chờ xác nhận)</span>
+                        )}
+                      </>
                     ) : (
-                      <span style={{ color: '#999' }}>-</span>
+                      '-'
                     )}
+                  </td>
+                  <td>
+                    {m.ChosenTaskType === 2
+                      ? '🎁 Nhận quà ngay'
+                      : m.ChosenTaskType === 1
+                        ? '🎴 Thẻ + thử thách'
+                        : '-'}
                   </td>
                   <td className={styles.taskDetailsCell}>
                     {m.taskDetails ? (
@@ -335,7 +300,7 @@ export default function MembersManagement() {
                         disabled={updating === m.id}
                         className={styles.completeButton}
                       >
-                        {updating === m.id ? 'Đang cập nhật...' : 'Đánh dấu hoàn thành'}
+                        {updating === m.id ? 'Đang cập nhật...' : 'Xác nhận hoàn thành'}
                       </button>
                     )}
                     {m.Status !== MemberStatus.TODO && (

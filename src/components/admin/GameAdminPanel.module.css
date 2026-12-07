@@ -1,0 +1,169 @@
+.panel {
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 24px;
+}
+
+.topRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  align-items: flex-end;
+  margin-bottom: 16px;
+}
+
+.label {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.phase {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: #fbbf24;
+}
+
+.big {
+  font-family: 'Courier New', monospace;
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.over {
+  color: #ff6b6b;
+}
+
+.link {
+  margin-left: auto;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.slot {
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.primary,
+.secondary,
+.danger,
+.small {
+  border: none;
+  border-radius: 10px;
+  padding: 10px 18px;
+  font-weight: 700;
+  cursor: pointer;
+  color: #fff;
+}
+
+.primary {
+  background: linear-gradient(135deg, #16a34a, #15803d);
+}
+
+.secondary {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.danger {
+  background: rgba(220, 38, 38, 0.6);
+  margin-left: auto;
+}
+
+.small {
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.primary:disabled,
+.secondary:disabled,
+.danger:disabled,
+.small:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.warn {
+  color: #fbbf24;
+  font-size: 0.9rem;
+}
+
+.section {
+  margin-top: 20px;
+}
+
+.section h3 {
+  margin-bottom: 10px;
+}
+
+.list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+  max-height: 360px;
+  overflow: auto;
+}
+
+.list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.list li.highlight {
+  border: 1px solid #fbbf24;
+  background: rgba(251, 191, 36, 0.1);
+}
+
+.rowActions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.muted {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.85rem;
+}
+
+.error,
+.info {
+  padding: 10px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+
+.error {
+  background: rgba(220, 38, 38, 0.2);
+  color: #ff6b6b;
+}
+
+.info {
+  background: rgba(34, 197, 94, 0.15);
+  color: #4ade80;
+}

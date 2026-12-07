@@ -3,18 +3,18 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Cookies from 'js-cookie';
-import { membersAPI, tasksAPI, resultsAPI } from '@/lib/api-client';
-import { Member, ChosenTaskType, CardType } from '@/lib/types';
+import { membersAPI, gameAPI } from '@/lib/api-client';
+import { Member, CardType, Slots, SelectOption } from '@/lib/types';
+import { CARD_INFO, apiError } from '@/lib/game';
 import styles from './page.module.css';
+
+const CARD_ORDER = [CardType.RED, CardType.BLUE, CardType.WHITE];
 
 export default function ProgramSelection() {
   const [member, setMember] = useState<Member | null>(null);
-  const [tasks, setTasks] = useState<Record<CardType, number>>({
-    RED: 0,
-    BLUE: 0,
-    WHITE: 0,
-  });
+  const [slots, setSlots] = useState<Slots | null>(null);
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState<SelectOption | null>(null);
   const [error, setError] = useState('');
   const router = useRouter();
 
@@ -26,111 +26,64 @@ export default function ProgramSelection() {
     }
 
     loadData();
+    const id = setInterval(refreshSlots, 5000);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const refreshSlots = async () => {
+    try {
+      setSlots(await gameAPI.getSlots());
+    } catch {
+      // keep the last numbers
+    }
+  };
 
   const loadData = async () => {
     try {
-      const [memberInfo, tasksData] = await Promise.all([
+      const [memberInfo, slotData] = await Promise.all([
         membersAPI.getMemberInfo(),
-        tasksAPI.getOpenTasks(),
+        gameAPI.getSlots(),
       ]);
 
       setMember(memberInfo);
+      setSlots(slotData);
 
-      // If user is admin, redirect to members page
       if (memberInfo.IsAdmin) {
         router.push('/members');
         return;
       }
-
-      // If member already has ResultId, redirect to result page (cannot spin again)
       if (memberInfo.ResultId) {
         router.push('/result');
         return;
       }
-
-      // Check status - if not CHOSEN, redirect
-      if (memberInfo.Status !== 'CHOSEN' && memberInfo.Status !== 'PENDING') {
-        redirectBasedOnStatus(memberInfo.Status);
+      if (memberInfo.TaskId || memberInfo.Status === 'TODO' || memberInfo.Status === 'DONE') {
+        router.push('/task-detail');
         return;
       }
-
-      // Count available tasks by type
-      const taskCounts: Record<CardType, number> = {
-        RED: tasksData.filter((t: any) => t.TaskType === 'RED').length,
-        BLUE: tasksData.filter((t: any) => t.TaskType === 'BLUE').length,
-        WHITE: tasksData.filter((t: any) => t.TaskType === 'WHITE').length,
-      };
-
-      setTasks(taskCounts);
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Lỗi khi tải dữ liệu');
+      setError(apiError(err, 'Lỗi khi tải dữ liệu'));
     } finally {
       setLoading(false);
     }
   };
 
-  const redirectBasedOnStatus = (status: string) => {
-    switch (status) {
-      case 'TODO':
-        router.push('/task-detail');
-        break;
-      case 'DONE':
-        router.push('/task-detail');
-        break;
-      default:
-        router.push('/result');
-    }
-  };
-
-  const handleClaimReward = async () => {
-    // Prevent spinning if already has result
-    if (member?.ResultId) {
-      setError('Bạn đã quay thưởng rồi. Không thể quay lại.');
-      router.push('/result');
-      return;
-    }
-
+  const handleSelect = async (option: SelectOption) => {
+    setError('');
     try {
-      setLoading(true);
-      const result = await resultsAPI.randomResult(ChosenTaskType.CLAIM_REWARD);
-      
-      // Update member info
-      const updatedMember = await membersAPI.getMemberInfo();
-      setMember(updatedMember);
-      
-      // Update cookies
-      Cookies.set('member', JSON.stringify(updatedMember), { expires: 1 });
-      
-      router.push('/result');
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Lỗi khi nhận thưởng');
-      setLoading(false);
-    }
-  };
+      setSubmitting(option);
+      await gameAPI.select(option);
 
-  const handleChooseTaskType = async (cardType: CardType) => {
-    if (tasks[cardType] === 0) {
-      setError(`Không còn task loại ${cardType} nào khả dụng`);
-      return;
-    }
-
-    try {
-      setLoading(true);
-      const task = await tasksAPI.randomTask(cardType);
-      
-      // Update member info
       const updatedMember = await membersAPI.getMemberInfo();
-      setMember(updatedMember);
-      
-      // Update cookies
       Cookies.set('member', JSON.stringify(updatedMember), { expires: 1 });
-      
-      router.push('/task-detail');
+
+      router.push(option === 'CLAIM_NOW' ? '/result' : '/task-detail');
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Lỗi khi chọn task');
-      setLoading(false);
-      loadData();
+      // Sold out (409): show the message and reload the remaining slots so the
+      // player can choose an option that still has tickets.
+      setError(apiError(err, 'Có lỗi xảy ra, vui lòng thử lại'));
+      setSubmitting(null);
+      refreshSlots();
     }
   };
 
@@ -142,87 +95,106 @@ export default function ProgramSelection() {
     );
   }
 
+  const claimLeft = slots?.claimNow.remaining ?? 0;
+  const cardsLeft = slots?.cardsRemaining ?? 0;
+  const busy = submitting !== null;
+
   return (
     <div className={styles.container}>
       <div className={styles.card}>
         <h1 className={styles.title}>Chọn Chương Trình</h1>
+        <p className={styles.subtitle}>Mỗi người chỉ được chọn 1 lần. Số vé có hạn!</p>
         {error && <div className={styles.error}>{error}</div>}
 
         <div className={styles.options}>
           <div className={styles.optionCard}>
-            <h2 className={styles.optionTitle}>Thực hiện thử thách</h2>
+            <div className={styles.optionHeader}>
+              <h2 className={styles.optionTitle}>🎲 Random thẻ quyền năng</h2>
+              <span className={styles.slotBadge}>
+                Còn {cardsLeft} thẻ
+              </span>
+            </div>
             <p className={styles.optionDescription}>
-              Chọn một loại thẻ và hoàn thành thử thách để nhận phần thưởng cùng đặc quyền của thẻ 🎁
+              Hệ thống bốc ngẫu nhiên 1 thẻ quyền năng cho bạn. Hoàn thành thử thách và được BTC
+              xác nhận để nhận <strong>quà + thẻ</strong>. Thẻ chỉ dùng được trong{' '}
+              <strong>8 phút quyền năng</strong>.
             </p>
 
             <div className={styles.taskTypes}>
-              <div className={styles.taskType}>
-                <div className={`${styles.taskTypeCard} ${styles.red}`}>
-                  <h3>🔴 RED {` (x${tasks[CardType.RED] || 0})`}</h3>
-                  <p className={styles.taskDescription}>
-                    Đặc quyền: Có thể mở xem quà của mình mà không cần chờ tới khi chương trình kết thúc, có thể đổi quà của mình với bất kỳ ai ngay cả khi đã mở xem quà. 
-                  </p>
-                  <button
-                    onClick={() => handleChooseTaskType(CardType.RED)}
-                    disabled={loading || (tasks[CardType.RED] || 0) === 0}
-                    className={styles.taskButton}
+              {CARD_ORDER.map((type) => {
+                const info = CARD_INFO[type];
+                const slot = slots?.cards[type];
+                const soldOut = !slot || slot.remaining <= 0;
+                return (
+                  <div
+                    key={type}
+                    className={`${styles.taskTypeCard} ${styles[type.toLowerCase()]} ${
+                      soldOut ? styles.soldOut : ''
+                    }`}
                   >
-                    Chọn RED
-                  </button>
-                </div>
-              </div>
-
-              <div className={styles.taskType}>
-                <div className={`${styles.taskTypeCard} ${styles.blue}`}>
-                  <h3>🔵 BLUE {` (x${tasks[CardType.BLUE] || 0})`}</h3>
-                  <p className={styles.taskDescription}>
-                    Đặc quyền: Có thể yêu cầu người khác mở quà và có thể đổi quà của mình với quà của người đó.
-                  </p>
-               
-                  <button
-                    onClick={() => handleChooseTaskType(CardType.BLUE)}
-                    disabled={loading || (tasks[CardType.BLUE] || 0) === 0}
-                    className={styles.taskButton}
-                  >
-                    Chọn BLUE 
-                  </button>
-                </div>
-              </div>
-
-              <div className={styles.taskType}>
-                <div className={`${styles.taskTypeCard} ${styles.white}`}>
-                  <h3>⚪ WHITE{` (x${tasks[CardType.WHITE] || 0})`}</h3>
-                  <p className={styles.taskDescription}>
-                    Đặc quyền: Có thể chặn được 1 lượt tấn công của RED hoặc BLUE.
-                  </p>
-                  <button
-                    onClick={() => handleChooseTaskType(CardType.WHITE)}
-                    disabled={loading || (tasks[CardType.WHITE] || 0) === 0}
-                    className={styles.taskButton}
-                  >
-                    Chọn WHITE 
-                  </button>
-                </div>
-              </div>
+                    <h3>
+                      {info.emoji} {info.name}
+                    </h3>
+                    <p className={styles.cardTitle}>{info.title}</p>
+                    <ul className={styles.powerList}>
+                      {info.powers.map((p) => (
+                        <li key={p}>{p}</li>
+                      ))}
+                    </ul>
+                    <div className={styles.slotRow}>
+                      <span>Tỉ lệ {slot?.weight ?? 0}%</span>
+                      <span>
+                        {soldOut ? 'Hết vé' : `Còn ${slot.remaining}/${slot.limit}`}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
+
+            <button
+              onClick={() => handleSelect('RANDOM_CARD')}
+              disabled={busy || cardsLeft === 0}
+              className={styles.drawButton}
+            >
+              {submitting === 'RANDOM_CARD'
+                ? 'Đang bốc thẻ...'
+                : cardsLeft === 0
+                  ? 'Đã hết thẻ'
+                  : '🎴 Bốc thẻ ngẫu nhiên'}
+            </button>
           </div>
 
           <div className={styles.optionCard}>
-            <h2 className={styles.optionTitle}>Nhận thưởng ngay</h2>
+            <div className={styles.optionHeader}>
+              <h2 className={styles.optionTitle}>🎁 Nhận quà ngay</h2>
+              <span className={styles.slotBadge}>
+                Còn {claimLeft}/{slots?.claimNow.limit ?? 0} vé
+              </span>
+            </div>
             <p className={styles.optionDescription}>
-              Nhận phần thưởng ngay lập tức mà không cần thực hiện thử thách
+              Nhận quà ngay lập tức, không cần làm thử thách. Bạn sẽ không có thẻ quyền năng.
             </p>
             <button
-              onClick={handleClaimReward}
-              disabled={loading}
+              onClick={() => handleSelect('CLAIM_NOW')}
+              disabled={busy || claimLeft === 0}
               className={styles.rewardButton}
             >
-              Nhận Thưởng Ngay
+              {submitting === 'CLAIM_NOW'
+                ? 'Đang nhận quà...'
+                : claimLeft === 0
+                  ? 'Đã hết vé'
+                  : 'Nhận Quà Ngay'}
             </button>
           </div>
+
+          {slots && claimLeft === 0 && cardsLeft === 0 && (
+            <div className={styles.error}>
+              Cả 2 lựa chọn đều đã hết vé. Vui lòng liên hệ BTC.
+            </div>
+          )}
         </div>
       </div>
     </div>
   );
 }
-
