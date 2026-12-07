@@ -1,79 +1,49 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Cookies from 'js-cookie';
-import { membersAPI, resultsAPI } from '@/lib/api-client';
-import { Member, Result, CardType } from '@/lib/types';
+import { gameAPI, membersAPI } from '@/lib/api-client';
+import { MyState } from '@/lib/types';
+import { CARD_INFO, apiError, memberHome, usePolling } from '@/lib/game';
+import PhaseBanner from '@/components/PhaseBanner';
+import PowerPanel from '@/components/PowerPanel';
 import styles from './page.module.css';
 
 export default function ResultPage() {
-  const [member, setMember] = useState<Member | null>(null);
-  const [result, setResult] = useState<Result | null>(null);
+  const [state, setState] = useState<MyState | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const router = useRouter();
 
   useEffect(() => {
-    const token = Cookies.get('token');
-    if (!token) {
+    if (!Cookies.get('token')) {
       router.push('/');
       return;
     }
-
-    loadData();
+    // Admins, and players whose gift does not count yet, belong elsewhere.
+    membersAPI
+      .getMemberInfo()
+      .then((m) => {
+        const home = memberHome(m);
+        if (home !== '/result') router.push(home);
+      })
+      .catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const loadData = async () => {
+  const load = useCallback(async () => {
     try {
-      const memberInfo = await membersAPI.getMemberInfo();
-      setMember(memberInfo);
-
-      // If user is admin, redirect to members page
-      if (memberInfo.IsAdmin) {
-        router.push('/members');
-        return;
-      }
-
-      // Check if member has result
-      if (!memberInfo.ResultId) {
-        // If no result and status is PENDING or CHOSEN, redirect to program selection
-        if (memberInfo.Status === 'PENDING' || memberInfo.Status === 'CHOSEN') {
-          router.push('/program-selection');
-          return;
-        }
-        // If no result but has task, redirect to task detail
-        if (memberInfo.TaskId) {
-          router.push('/task-detail');
-          return;
-        }
-        setError('Bạn chưa có phần thưởng');
-        setLoading(false);
-        return;
-      }
-
-      // Load result details
-      const resultData = await resultsAPI.getResultDetails(memberInfo.ResultId);
-      setResult(resultData);
+      setState(await gameAPI.getMyState());
+      setError('');
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Lỗi khi tải dữ liệu');
+      setError(apiError(err, 'Lỗi khi tải dữ liệu'));
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const getCardAbility = (cardType?: CardType): string => {
-    switch (cardType) {
-      case CardType.RED:
-        return '🔴 RED: Có thể mở xem quà của mình mà không cần chờ tới khi chương trình kết thúc, có thể đổi quà của mình với bất kỳ ai ngay cả khi đã mở xem quà';
-      case CardType.BLUE:
-        return '🔵 BLUE: Có thể yêu cầu người khác mở quà và có thể đổi quà của mình với quà của người đó';
-      case CardType.WHITE:
-        return '⚪ WHITE: Bạn có thể chặn 1 tấn công/hành động từ RED/BLUE';
-      default:
-        return 'Chưa có loại thẻ';
-    }
-  };
+  usePolling(load, 3000, !!Cookies.get('token'));
 
   if (loading) {
     return (
@@ -83,35 +53,58 @@ export default function ResultPage() {
     );
   }
 
+  const card = state?.member.CardType ? CARD_INFO[state.member.CardType] : null;
+
   return (
     <div className={styles.container}>
       <div className={styles.card}>
-        <h1 className={styles.title}>Phần Thưởng Của Bạn</h1>
+        <h1 className={styles.title}>Quà & Quyền Năng</h1>
 
         {error && <div className={styles.error}>{error}</div>}
 
-        {result && member && (
+        {state && (
           <>
+            <PhaseBanner timeline={state} />
+
             <div className={styles.resultCard}>
               <div className={styles.resultNumber}>
-                <h2>Mã Phần Thưởng</h2>
-                <div className={styles.code}>{result.ResultNumber}</div>
+                <h2>Mã Quà Của Bạn</h2>
+                <div className={styles.code}>{state.gift ? state.gift.ResultNumber : '—'}</div>
+                {state.gift && (
+                  <p className={styles.giftState}>
+                    {state.gift.Opened ? '🎁 Quà đã được mở' : '🎀 Quà chưa mở'}
+                  </p>
+                )}
+                {!state.gift && <p className={styles.giftState}>Bạn chưa có quà.</p>}
               </div>
             </div>
 
-            {member.CardType && (
+            {card && state.member.CardType && (
               <div className={styles.cardInfo}>
-                <h3 className={styles.cardTitle}>Bạn Nhận Được 1 Đặc Quyền</h3>
-                <p className={styles.cardAbility}>
-                  {getCardAbility(member.CardType)}
-                </p>
+                <h3 className={styles.cardTitle}>
+                  Thẻ {card.emoji} {card.name} — {card.title}
+                </h3>
+                <ul className={styles.cardAbility}>
+                  {card.powers.map((p) => (
+                    <li key={p}>{p}</li>
+                  ))}
+                </ul>
+                {!state.member.cardGranted && (
+                  <p className={styles.giftState}>⏳ Thẻ chưa được BTC xác nhận.</p>
+                )}
               </div>
             )}
 
+            <PowerPanel state={state} onChanged={load} />
+
             <div className={styles.memberInfo}>
-              <p><strong>Tên:</strong> {member.Name}</p>
-              <p><strong>UUID:</strong> {member.UUID}</p>
-              <p><strong>Trạng thái:</strong> {member.Status}</p>
+              <p>
+                <strong>Tên:</strong> {state.member.Name}
+              </p>
+              <p>
+                <strong>Lựa chọn:</strong>{' '}
+                {state.member.CardType ? 'Random thẻ quyền năng' : 'Nhận quà ngay'}
+              </p>
             </div>
           </>
         )}
@@ -119,4 +112,3 @@ export default function ResultPage() {
     </div>
   );
 }
-

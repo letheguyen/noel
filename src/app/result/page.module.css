@@ -142,3 +142,13 @@
   }
 }
 
+
+/* ---- 2026 ---- */
+.giftState {
+  margin-top: 12px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+ul.cardAbility {
+  padding-left: 20px;
+}

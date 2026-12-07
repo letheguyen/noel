@@ -1,0 +1,173 @@
+.panel {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 15px;
+  padding: 20px;
+  margin-bottom: 25px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.heading {
+  color: #fbbf24;
+  font-size: 1.3rem;
+  margin-bottom: 12px;
+}
+
+.abilities,
+.list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ability {
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  opacity: 0.7;
+}
+
+.ability.usable {
+  opacity: 1;
+  border-color: #fbbf24;
+  background: rgba(251, 191, 36, 0.06);
+}
+
+.abilityHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.abilityName {
+  font-weight: 700;
+}
+
+.abilityState {
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.useRow {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.select {
+  flex: 1;
+  min-width: 160px;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: #0f172a;
+  color: #fff;
+  font-size: 1rem;
+}
+
+.useButton,
+.blockButton {
+  padding: 10px 18px;
+  border: none;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+  background: linear-gradient(135deg, #fbbf24, #dc2626);
+  color: #fff;
+}
+
+.blockButton {
+  background: #f8fafc;
+  color: #0f172a;
+  margin-left: auto;
+}
+
+.useButton:disabled,
+.blockButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.section {
+  margin-top: 18px;
+}
+
+.section h4 {
+  margin-bottom: 8px;
+}
+
+.actionLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.status {
+  font-size: 0.8rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.status.pending,
+.status.executing {
+  background: rgba(251, 191, 36, 0.25);
+  color: #fbbf24;
+}
+
+.status.executed {
+  background: rgba(34, 197, 94, 0.25);
+  color: #4ade80;
+}
+
+.status.blocked,
+.status.failed,
+.status.cancelled {
+  background: rgba(220, 38, 38, 0.25);
+  color: #ff6b6b;
+}
+
+.timer {
+  font-family: 'Courier New', monospace;
+  font-weight: 700;
+  color: #fbbf24;
+}
+
+.note {
+  width: 100%;
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.muted {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.9rem;
+  margin-top: 4px;
+}
+
+.error,
+.success {
+  padding: 10px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+.error {
+  background: rgba(220, 38, 38, 0.2);
+  border: 1px solid rgba(220, 38, 38, 0.5);
+  color: #ff6b6b;
+}
+
+.success {
+  background: rgba(34, 197, 94, 0.15);
+  border: 1px solid rgba(34, 197, 94, 0.5);
+  color: #4ade80;
+}

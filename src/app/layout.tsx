@@ -1,12 +1,17 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import LogoutButton from "@/components/LogoutButton";
 
 import "./globals.css";
 
 export default function RootLayout({ children }: { children: React.ReactNode; }) {
+  // The big screen (/home) has its own snow, background and controls.
+  const isBigScreen = usePathname() === "/home";
+
   useEffect(() => {
+    if (isBigScreen) return;
     const createSnow = () => {
       const snow = document.createElement("div");
       snow.className = "snowflake";
@@ -24,12 +29,12 @@ export default function RootLayout({ children }: { children: React.ReactNode; })
 
     const interval = setInterval(createSnow, 3000);
     return () => clearInterval(interval);
-  }, []);
+  }, [isBigScreen]);
 
   return (
     <html lang="vi">
       <body>
-        <LogoutButton />
+        {!isBigScreen && <LogoutButton />}
         {children}
       </body>
     </html>

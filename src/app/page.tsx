@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Cookies from "js-cookie";
 import { authAPI, membersAPI } from "@/lib/api-client";
+import { memberHome } from "@/lib/game";
 import styles from "./page.module.css";
 
 export default function Home() {
@@ -27,7 +28,7 @@ export default function Home() {
             router.push("/members");
             return;
           }
-          redirectBasedOnStatus(memberInfo.Status, memberInfo.ResultId);
+          router.push(memberHome(memberInfo));
         })
         .catch(() => {
           // If token is invalid, clear cookies
@@ -36,27 +37,6 @@ export default function Home() {
         });
     }
   }, []);
-
-  const redirectBasedOnStatus = (status: string, resultId?: string) => {
-    // If member has ResultId, always redirect to result page
-    if (resultId) {
-      router.push("/result");
-      return;
-    }
-
-    switch (status) {
-      case "PENDING":
-      case "CHOSEN":
-        router.push("/program-selection");
-        break;
-      case "TODO":
-        router.push("/task-detail");
-        break;
-      case "DONE":
-        router.push("/task-detail");
-        break;
-    }
-  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();

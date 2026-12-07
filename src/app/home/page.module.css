@@ -1,0 +1,288 @@
+/* Big screen, styled after docs/CHRISTMAS-dev/noel.html */
+
+.page {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  overflow: hidden;
+  font-family: 'Mountains of Christmas', cursive;
+  color: #fff;
+  z-index: 10000;
+}
+
+.bannerContent {
+  position: absolute;
+  inset: 0;
+}
+
+.bgLayer {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: 0;
+  transition: opacity 2s ease-in-out;
+}
+
+.bgLayer.active {
+  opacity: 1;
+}
+
+.banner {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  background: #00000033;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  animation: fadeIn 0.9s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.textContent h1 {
+  font-size: 10vw;
+  color: #fff;
+  text-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  margin: 0;
+  letter-spacing: 2px;
+  font-weight: 800;
+  transition: font-size 0.6s ease;
+}
+
+.textContent h1.smallTitle {
+  font-size: 5vw;
+}
+
+.textContent h2 {
+  font-size: 4vw;
+  margin-top: -2vw;
+  color: #ffd166;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 2vw;
+  margin-bottom: 2vh;
+}
+
+/* Snow */
+.snow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.snow span {
+  position: absolute;
+  top: -10px;
+  background: #fff;
+  border-radius: 50%;
+  animation: fall linear infinite;
+}
+
+@keyframes fall {
+  0% {
+    transform: translateY(-10vh);
+  }
+  100% {
+    transform: translateY(110vh);
+  }
+}
+
+/* Phase content */
+.stage {
+  position: relative;
+  z-index: 1;
+  width: 90vw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2vh;
+}
+
+.slotBoard {
+  display: flex;
+  gap: 2vw;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.slotBox {
+  min-width: 15vw;
+  padding: 1.5vh 1.5vw;
+  border-radius: 20px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 3px solid #ffd166;
+  backdrop-filter: blur(4px);
+}
+
+.slotBox.red {
+  border-color: #dc2626;
+}
+
+.slotBox.blue {
+  border-color: #3b82f6;
+}
+
+.slotBox.white {
+  border-color: #f8fafc;
+}
+
+.slotName {
+  font-size: 2vw;
+}
+
+.slotNum {
+  font-size: 5vw;
+  font-weight: 800;
+  color: #ffd166;
+  line-height: 1.1;
+}
+
+.slotNum small {
+  font-size: 2vw;
+  color: #fff;
+}
+
+.slotSub {
+  font-family: system-ui, sans-serif;
+  font-size: 0.9vw;
+  opacity: 0.8;
+}
+
+.caption {
+  font-size: 1.8vw;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1vw;
+  justify-content: center;
+}
+
+.countdown {
+  font-family: 'Courier New', monospace;
+  font-size: 16vw;
+  font-weight: 800;
+  line-height: 1;
+  color: #ffd166;
+  text-shadow: 0 0 20px rgba(255, 220, 100, 0.6), 0 0 40px rgba(255, 200, 80, 0.4);
+}
+
+.countdown.urgent {
+  color: #ff4d4d;
+  animation: pulse 1s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+.feed {
+  list-style: none;
+  font-family: system-ui, sans-serif;
+  font-size: 1.5vw;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6vh;
+  background: rgba(0, 0, 0, 0.5);
+  padding: 1vh 2vw;
+  border-radius: 14px;
+  min-width: 50vw;
+}
+
+.feed:empty {
+  display: none;
+}
+
+.waiting {
+  font-size: 3vw;
+  color: #ffd166;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+}
+
+.roulette {
+  font-size: 7vw;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 0 20px rgba(255, 255, 255, 0.8);
+}
+
+.surpriseCard {
+  background: rgba(0, 0, 0, 0.6);
+  border: 3px solid #ffd166;
+  border-radius: 24px;
+  padding: 2vh 3vw;
+  max-width: 75vw;
+  animation: fadeIn 0.6s ease-out;
+}
+
+.assignee {
+  font-size: 5vw;
+  color: #ffd166;
+}
+
+.challenge {
+  font-family: system-ui, sans-serif;
+  font-size: 2.2vw;
+  margin: 1vh 0;
+}
+
+.privilege {
+  font-family: system-ui, sans-serif;
+  font-size: 1.8vw;
+  color: #4ade80;
+  font-weight: 700;
+}
+
+.doneChip {
+  font-family: system-ui, sans-serif;
+  font-size: 1.1vw;
+  padding: 0.5vh 1vw;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+/* Bottom-left buttons */
+.audioToggle,
+.contentToggle {
+  position: fixed;
+  bottom: 18px;
+  width: 52px;
+  height: 52px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
+  z-index: 1200;
+}
+
+.audioToggle {
+  left: 18px;
+}
+
+.contentToggle {
+  left: 80px;
+}

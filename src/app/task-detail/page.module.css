@@ -140,9 +140,120 @@
   padding: 40px;
 }
 
+/* ---- 2026: drawn card ---- */
+.drawnCard {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  padding: 20px;
+  border-radius: 16px;
+  border: 2px solid;
+  margin-bottom: 20px;
+  background: rgba(255, 255, 255, 0.05);
+  animation: cardIn 0.8s ease-out;
+}
+
+.drawnCard.red { border-color: #dc2626; box-shadow: 0 0 24px rgba(220, 38, 38, 0.4); }
+.drawnCard.blue { border-color: #3b82f6; box-shadow: 0 0 24px rgba(59, 130, 246, 0.4); }
+.drawnCard.white { border-color: #f8fafc; box-shadow: 0 0 24px rgba(248, 250, 252, 0.3); }
+
+.drawnEmoji {
+  font-size: 3rem;
+  line-height: 1;
+}
+
+.drawnName {
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.drawnTitle {
+  color: #fbbf24;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.drawnPowers {
+  padding-left: 18px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+@keyframes cardIn {
+  from { opacity: 0; transform: rotateY(90deg) scale(0.9); }
+  to { opacity: 1; transform: rotateY(0) scale(1); }
+}
+
 @media (max-width: 768px) {
   .title {
     font-size: 2rem;
   }
 }
 
+
+/* ---- 2026: numbered sections, gift, note ---- */
+.step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin-right: 6px;
+  border-radius: 999px;
+  background: #fbbf24;
+  color: #1f2937;
+  font-size: 0.9rem;
+  font-weight: 800;
+  -webkit-text-fill-color: #1f2937;
+}
+
+.sectionLabel {
+  color: #fbbf24;
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.giftBox {
+  text-align: center;
+  padding: 20px;
+  margin-bottom: 20px;
+  border-radius: 16px;
+  border: 2px dashed rgba(251, 191, 36, 0.6);
+  background: rgba(251, 191, 36, 0.08);
+}
+
+.giftBox .sectionLabel {
+  text-align: left;
+}
+
+.giftCode {
+  font-size: 3rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #fbbf24;
+  text-shadow: 0 0 16px rgba(251, 191, 36, 0.5);
+}
+
+.giftHint {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.95rem;
+}
+
+.note {
+  padding: 16px 20px;
+  border-radius: 12px;
+  border-left: 4px solid #16a34a;
+  background: rgba(22, 163, 74, 0.12);
+  margin-bottom: 10px;
+}
+
+.note ul {
+  padding-left: 18px;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.note b {
+  color: #4ade80;
+}
